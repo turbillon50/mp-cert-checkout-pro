@@ -6,6 +6,15 @@ const ACCESS_TOKEN =
   process.env.MP_ACCESS_TOKEN ??
   "APP_USR-3569702003495500-060517-4639f2f954201dae8d7e450f11db4a95-3451278642";
 
+// Integrator ID exacto del reto de certificación (se inyecta por env var).
+const INTEGRATOR_ID = process.env.MP_INTEGRATOR_ID ?? "";
+
+// URL pública fija del sitio: la notification_url DEBE ser estable y pública.
+const PUBLIC_BASE = process.env.PUBLIC_BASE_URL ?? "https://mp-cert-checkout-pro.vercel.app";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 export async function POST(req: NextRequest) {
   try {
     const { items } = (await req.json()) as { items: { id: string; quantity: number }[] };
@@ -27,28 +36,35 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    const origin = req.headers.get("origin") ?? `https://${req.headers.get("host")}`;
+    const client = new MercadoPagoConfig({
+      accessToken: ACCESS_TOKEN,
+      options: INTEGRATOR_ID ? { integratorId: INTEGRATOR_ID } : {},
+    });
 
-    const client = new MercadoPagoConfig({ accessToken: ACCESS_TOKEN });
     const preference = await new Preference(client).create({
       body: {
         items: prefItems,
         back_urls: {
-          success: `${origin}/checkout/success`,
-          failure: `${origin}/checkout/failure`,
-          pending: `${origin}/checkout/pending`,
+          success: `${PUBLIC_BASE}/checkout/success`,
+          failure: `${PUBLIC_BASE}/checkout/failure`,
+          pending: `${PUBLIC_BASE}/checkout/pending`,
         },
         auto_return: "approved",
-        notification_url: `${origin}/api/webhooks/mercadopago`,
+        notification_url: `${PUBLIC_BASE}/api/webhooks/mercadopago`,
         statement_descriptor: "VFORGE STORE",
         external_reference: `vforge-${Date.now()}`,
+        // Integrator ID también en metadata para que quede registrado en la preference.
+        metadata: INTEGRATOR_ID ? { integrator_id: INTEGRATOR_ID } : {},
       },
+      requestOptions: INTEGRATOR_ID ? { integratorId: INTEGRATOR_ID } : undefined,
     });
 
     return NextResponse.json({
       id: preference.id,
       init_point: preference.init_point,
       sandbox_init_point: preference.sandbox_init_point,
+      integrator_id: INTEGRATOR_ID || null,
+      notification_url: `${PUBLIC_BASE}/api/webhooks/mercadopago`,
     });
   } catch (e: any) {
     console.error("[checkout] error", e);
