@@ -7,7 +7,7 @@ const ACCESS_TOKEN =
   "APP_USR-3569702003495500-060517-4639f2f954201dae8d7e450f11db4a95-3451278642";
 
 // Integrator ID exacto del reto de certificación (se inyecta por env var).
-const INTEGRATOR_ID = process.env.MP_INTEGRATOR_ID ?? "";
+const INTEGRATOR_ID = process.env.MP_INTEGRATOR_ID ?? "dev_3e409f8f614311f197f886b7d357c539";
 
 // URL pública fija del sitio: la notification_url DEBE ser estable y pública.
 const PUBLIC_BASE = process.env.PUBLIC_BASE_URL ?? "https://mp-cert-checkout-pro.vercel.app";
